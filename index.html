@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>헬로펫 펫마스터 계산기</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    margin:0;
+    padding:15px;
+    background:#f5f5f5;
+}
+
+.container{
+    max-width:500px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:15px;
+}
+
+h1{
+    text-align:center;
+}
+
+.section{
+    margin-top:20px;
+}
+
+.target-btn{
+    width:40px;
+    height:40px;
+    margin:2px;
+    font-size:16px;
+}
+
+.target-btn.selected{
+    background:#7c5cff;
+    color:white;
+    border:none;
+}
+
+.pet-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin:8px 0;
+}
+
+.controls{
+    display:flex;
+    align-items:center;
+    gap:5px;
+}
+
+.controls button{
+    width:35px;
+    height:35px;
+}
+
+.count{
+    width:25px;
+    text-align:center;
+    font-weight:bold;
+}
+
+.big-btn{
+    padding:10px;
+    margin:5px;
+}
+
+#petList{
+    display:none;
+    margin-top:10px;
+}
+
+#result{
+    margin-top:20px;
+    white-space:pre-line;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>헬로펫 펫마스터 계산기</h1>
+
+<h3>현재 펫마스터</h3>
+
+<div id="currentButtons"></div>
+
+<div class="section">
+
+목표 펫마스터
+
+<br><br>
+
+<div id="targetButtons"></div>
+
+</div>
+
+<div class="section">
+
+<button class="big-btn" onclick="togglePets()">
+펫 정보 입력 ▼
+</button>
+
+<div id="petList"></div>
+
+</div>
+
+<div class="section">
+
+<button class="big-btn" onclick="calculate()">
+계산하기
+</button>
+
+</div>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+
+const pets = {
+"보스턴 테리어":300,
+"닥스훈트":1040,
+"장모 치와와":280,
+"코숏 치즈태비":280,
+"터키시 앙고라":280,
+"샤미즈":280,
+"스코티시 폴드":290,
+"골든 리트리버":480,
+"러시안 블루":870,
+"말티즈":300,
+"돼냥이":450,
+"원숭이":300,
+"시베리안 허스키":480,
+"웰시코기":450,
+"카멜레온":1200,
+"시바견":465,
+"홍금강앵무":1320,
+"먼치킨":450,
+"하늘다람쥐":660,
+"달걀(병아리)":240,
+"랙돌":450,
+"핑크 돌고래":960,
+"블루 돌고래":930
+};
+
+let counts = {};
+let target = 5;
+let baseMaster = 0;
+
+const petList = document.getElementById("petList");
+
+for(let pet in pets){
+
+    counts[pet] = 0;
+
+    petList.innerHTML += `
+    <div class="pet-row">
+
+        <span>${pet}</span>
+
+        <div class="controls">
+
+            <button onclick="changePet('${pet}',-1)">
+            -
+            </button>
+
+            <span id="${pet}" class="count">
+            0
+            </span>
+
+            <button onclick="changePet('${pet}',1)">
+            +
+            </button>
+
+        </div>
+
+    </div>
+    `;
+}
+
+const currentDiv =
+document.getElementById("currentButtons");
+
+for(let i=0;i<=5;i++){
+
+    currentDiv.innerHTML += `
+    <button
+        id="current${i}"
+        class="target-btn"
+        onclick="setCurrentMaster(${i})">
+        ${i}
+    </button>
+    `;
+}
+const targetDiv =
+document.getElementById("targetButtons");
+
+for(let i=1;i<=5;i++){
+
+    targetDiv.innerHTML += `
+    <button
+        id="target${i}"
+        class="target-btn"
+        onclick="setTarget(${i})">
+        ${i}
+    </button>
+    `;
+}
+
+function setTarget(num){
+
+    target = num;
+
+    document
+    .querySelectorAll("[id^='target']")
+    .forEach(btn =>
+        btn.classList.remove("selected")
+    );
+
+    document
+    .getElementById(`target${num}`)
+    .classList.add("selected");
+
+    saveData();
+}
+
+function setCurrentMaster(level){
+
+    baseMaster = level;
+
+    for(let pet in counts){
+
+        counts[pet] = level;
+
+        document.getElementById(pet)
+        .textContent = level;
+    }
+
+    document
+    .querySelectorAll("[id^='current']")
+    .forEach(btn =>
+        btn.classList.remove("selected")
+    );
+
+    document
+    .getElementById(`current${level}`)
+    .classList.add("selected");
+
+    saveData();
+}
+
+function togglePets(){
+
+    const list =
+    document.getElementById("petList");
+
+    if(list.style.display==="block"){
+        list.style.display="none";
+    }else{
+        list.style.display="block";
+    }
+}
+
+function changePet(pet,delta){
+
+    counts[pet]+=delta;
+
+    if(counts[pet]<0)
+        counts[pet]=0;
+
+    if(counts[pet]>5)
+        counts[pet]=5;
+
+    document.getElementById(pet)
+    .textContent = counts[pet];
+
+    updateMaster();
+    saveData();
+}
+
+function calculate(){
+
+    let totalCookies = 0;
+
+    for(let pet in pets){
+
+        let need =
+        Math.max(
+            0,
+            target - counts[pet]
+        );
+
+        totalCookies += need * pets[pet];
+    }
+
+    document.getElementById("result")
+    .textContent =
+    `총 필요 쿠키 : ${totalCookies.toLocaleString()}개`;
+}
+
+function saveData(){
+
+    localStorage.setItem(
+        "hellopetCounts",
+        JSON.stringify(counts)
+    );
+
+    localStorage.setItem(
+        "hellopetTarget",
+        target
+    );
+
+    localStorage.setItem(
+        "hellopetBaseMaster",
+        baseMaster
+    );
+}
+
+function loadData(){
+
+    const savedCounts =
+    localStorage.getItem("hellopetCounts");
+
+    const savedTarget =
+    localStorage.getItem("hellopetTarget");
+
+    const savedMaster =
+    localStorage.getItem("hellopetBaseMaster");
+
+    if(savedCounts){
+
+        counts =
+        JSON.parse(savedCounts);
+
+        for(let pet in counts){
+
+            document.getElementById(pet)
+            .textContent =
+            counts[pet];
+        }
+    }
+
+    if(savedTarget){
+
+        setTarget(
+            Number(savedTarget)
+        );
+    }
+
+    if(savedMaster){
+
+        baseMaster =
+        Number(savedMaster);
+
+        document
+        .getElementById(
+            `current${baseMaster}`
+        )
+        .classList.add("selected");
+    }
+}
+
+setCurrentMaster(0);
+setTarget(5);
+
+loadData();
+
+</script>
+
+</body>
+</html>
